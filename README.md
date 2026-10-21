@@ -101,6 +101,12 @@ npm test
 
 Esta integração **roda em produção** num pipe real de registro de produtos educacionais de um programa de mestrado, no qual sou o administrador. Hoje, todo pedido novo chega para a equipe já com nome e turma do aluno, sem ninguém precisar consultar a base à mão.
 
+| Resultado | |
+|---|---|
+| Pedidos processados automaticamente | **mais de 50** |
+| Tempo de conferência manual eliminado | **~10 min por pedido** |
+| Tempo economizado até agora | **mais de 8 horas** de trabalho da equipe |
+
 Esta versão pública é uma reescrita genérica do mesmo desenho, com **dados fictícios**: os CPFs de exemplo (`000.000.00X-XX`) são válidos só no cálculo e não pertencem a ninguém.
 
 ---
