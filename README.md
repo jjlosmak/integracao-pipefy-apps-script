@@ -7,6 +7,8 @@
 ![LGPD](https://img.shields.io/badge/LGPD-dados%20protegidos-2f7d4f?style=flat-square)
 ![Testes](https://github.com/jjlosmak/integracao-pipefy-apps-script/actions/workflows/testes.yml/badge.svg)
 
+> ✅ **Em produção:** mais de 50 pedidos processados automaticamente, eliminando cerca de 10 minutos de conferência manual em cada um, ou seja, mais de 8 horas de trabalho da equipe. [Detalhes](#contexto)
+
 ---
 
 ## O problema
