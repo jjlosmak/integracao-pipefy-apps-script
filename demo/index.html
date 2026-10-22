@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador | Integração Pipefy + Apps Script</title>
+<meta name="description" content="Simulação do fluxo real: o aluno informa só o CPF e o script identifica nome e turma antes do e-mail sair.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --fundo: #0B1A33; --painel: #12264A; --linha: #223A66; --texto: #E8EEFA; --suave: #93A6CA;
+    --ordem: #3D8BFF; --caos: #FF8A3D; --ok: #3FC37A; --erro: #FF6B6B;
+    --display: "Chakra Petch", "Segoe UI", sans-serif; --corpo: "IBM Plex Sans", "Segoe UI", sans-serif; --mono: "IBM Plex Mono", Consolas, monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); font: 16px/1.55 var(--corpo); }
+  a { color: var(--ordem); }
+  :focus-visible { outline: 2px solid var(--ordem); outline-offset: 2px; }
+  .container { width: min(1240px, 100% - 32px); margin: 0 auto; }
+
+  header { padding: 28px 0 8px; }
+  .volta { font-size: 14px; color: var(--suave); text-decoration: none; }
+  .volta:hover { color: var(--texto); }
+  h1 { font: 700 clamp(28px, 4vw, 42px)/1.1 var(--display); margin: 10px 0 8px; }
+  .lead { color: var(--suave); max-width: 70ch; margin: 0; }
+  .aviso { margin-top: 14px; font: 13px/1.4 var(--mono); color: var(--caos); }
+
+  .palco { display: grid; grid-template-columns: 1fr 1.1fr 1fr; gap: 20px; margin: 28px auto 48px; align-items: start; }
+  @media (max-width: 1000px) { .palco { grid-template-columns: 1fr; } }
+  .caixa { background: var(--painel); border: 1px solid var(--linha); border-radius: 10px; }
+  .caixa > h2 { font: 600 17px/1.2 var(--display); margin: 0; padding: 16px 18px; border-bottom: 1px solid var(--linha); display: flex; align-items: center; gap: 10px; }
+  .caixa > h2 small { font: 400 12.5px/1 var(--mono); color: var(--suave); margin-left: auto; }
+  .corpo { padding: 18px; }
+
+  /* formulário público */
+  label { display: block; font-size: 14px; font-weight: 500; margin: 0 0 6px; }
+  input { width: 100%; height: 44px; border-radius: 7px; border: 1px solid var(--linha); background: var(--fundo); color: var(--texto); padding: 0 12px; font: 16px var(--mono); }
+  .campo { margin-bottom: 14px; }
+  .ajuda { font-size: 13px; color: var(--suave); margin-top: 6px; }
+  .enviar { width: 100%; height: 46px; border: 0; border-radius: 7px; background: var(--ordem); color: #fff; font: 600 16px var(--corpo); cursor: pointer; margin-top: 4px; }
+  .enviar:disabled { opacity: .55; cursor: progress; }
+  .atalhos { margin-top: 18px; border-top: 1px dashed var(--linha); padding-top: 14px; }
+  .atalhos p { margin: 0 0 8px; font-size: 13.5px; color: var(--suave); }
+  .atalhos button { display: block; width: 100%; text-align: left; background: none; border: 1px solid var(--linha); color: var(--texto); border-radius: 7px; padding: 9px 12px; margin-bottom: 8px; cursor: pointer; font: 14px var(--corpo); }
+  .atalhos button:hover { border-color: var(--ordem); }
+  .atalhos button code { font: 13px var(--mono); color: var(--suave); }
+
+  /* etapas */
+  .etapas { list-style: none; margin: 0; padding: 18px; display: grid; gap: 10px; }
+  .etapa { display: grid; grid-template-columns: 26px 1fr; gap: 12px; padding: 10px 12px; border-radius: 8px; border: 1px solid transparent; opacity: .45; transition: opacity .25s, border-color .25s, background .25s; }
+  .etapa .bola { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--linha); display: grid; place-items: center; font: 600 12px var(--mono); color: var(--suave); }
+  .etapa b { display: block; font-weight: 600; font-size: 15px; }
+  .etapa span { font-size: 13.5px; color: var(--suave); }
+  .etapa.ativa { opacity: 1; border-color: var(--ordem); background: color-mix(in srgb, var(--ordem) 10%, transparent); }
+  .etapa.ativa .bola { border-color: var(--ordem); color: var(--ordem); }
+  .etapa.feita { opacity: 1; }
+  .etapa.feita .bola { border-color: var(--ok); background: var(--ok); color: var(--fundo); }
+  .etapa.parou { opacity: 1; border-color: var(--caos); }
+  .etapa.parou .bola { border-color: var(--caos); background: var(--caos); color: var(--fundo); }
+  .etapa.pulada { opacity: .25; }
+  .log { margin: 0 18px 18px; background: var(--fundo); border: 1px solid var(--linha); border-radius: 8px; padding: 12px; font: 12.5px/1.6 var(--mono); color: var(--suave); min-height: 110px; max-height: 190px; overflow: auto; white-space: pre-wrap; }
+  .log .k { color: var(--ordem); } .log .c { color: var(--caos); } .log .ok { color: var(--ok); }
+
+  /* card e e-mail */
+  .card dl { margin: 0; display: grid; gap: 10px; }
+  .card dt { font-size: 12.5px; color: var(--suave); }
+  .card dd { margin: 2px 0 0; min-height: 24px; font-weight: 500; }
+  .card dd.vazio { color: var(--linha); font-style: italic; font-weight: 400; }
+  .card dd.novo { animation: brilho 1.2s ease-out; }
+  @keyframes brilho { from { background: color-mix(in srgb, var(--ordem) 35%, transparent); } to { background: transparent; } }
+  .selo { display: inline-block; font: 500 13px/1 var(--mono); padding: 6px 9px; border-radius: 5px; }
+  .selo.ok { background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--ok); }
+  .selo.alerta { background: color-mix(in srgb, var(--caos) 20%, transparent); color: var(--caos); }
+  .email { margin-top: 20px; }
+  .email .corpo { font-size: 14.5px; }
+  .email .assunto { font-weight: 600; margin-bottom: 8px; }
+  .email .meta { font: 12.5px var(--mono); color: var(--suave); margin-bottom: 12px; }
+  .email ul { margin: 8px 0 0; padding-left: 18px; }
+  .email .espera { color: var(--suave); font-style: italic; }
+  .refazer { margin-top: 14px; width: 100%; background: none; border: 1px dashed var(--suave); color: var(--texto); border-radius: 7px; padding: 10px; cursor: pointer; font: 14px var(--corpo); }
+  .refazer[hidden] { display: none; }
+
+  footer { border-top: 1px solid var(--linha); padding: 22px 0 36px; color: var(--suave); font-size: 14px; }
+  @media (prefers-reduced-motion: reduce) { .etapa, .card dd.novo { transition: none; animation: none; } }
+</style>
+</head>
+<body>
+<header class="container">
+  <a class="volta" href="https://github.com/jjlosmak/integracao-pipefy-apps-script">Voltar ao repositório</a>
+  <h1>Simulador da integração Pipefy + Apps Script</h1>
+  <p class="lead">O aluno informa só o CPF. O script identifica nome e turma numa base protegida, preenche o card e só então o e-mail sai para a equipe. Faça um pedido e acompanhe cada etapa.</p>
+  <p class="aviso">Simulação com dados fictícios. A validação de CPF usa o mesmo arquivo Cpf.gs do sistema real.</p>
+</header>
+
+<main class="container palco">
+  <section class="caixa" aria-labelledby="t-form">
+    <h2 id="t-form">Formulário público <small>o que o aluno vê</small></h2>
+    <form class="corpo" id="form">
+      <div class="campo">
+        <label for="cpf">CPF</label>
+        <input id="cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" required>
+        <div class="ajuda">Nenhuma lista de alunos aparece aqui. Isso é a LGPD funcionando.</div>
+      </div>
+      <div class="campo">
+        <label for="produto">Título do produto</label>
+        <input id="produto" style="font-family: var(--corpo)" value="Guia de simulação clínica em pediatria" required>
+      </div>
+      <button class="enviar" id="enviar" type="submit">Enviar pedido</button>
+      <div class="atalhos">
+        <p>Atalhos para testar cada caminho:</p>
+        <button type="button" data-cpf="000.000.003-53">CPF que está na base <code>000.000.003-53</code></button>
+        <button type="button" data-cpf="000.000.009-49">CPF válido, mas fora da base <code>000.000.009-49</code></button>
+        <button type="button" data-cpf="123.456.789-00">CPF digitado errado <code>123.456.789-00</code></button>
+      </div>
+    </form>
+  </section>
+
+  <section class="caixa" aria-labelledby="t-etapas">
+    <h2 id="t-etapas">Apps Script <small>o que acontece por trás</small></h2>
+    <ol class="etapas" id="etapas">
+      <li class="etapa" data-e="card"><div class="bola">1</div><div><b>Card criado no Pipefy</b><span>A automação chama o script, com a chave secreta.</span></div></li>
+      <li class="etapa" data-e="chave"><div class="bola">2</div><div><b>Confere a chave e se já foi processado</b><span>Chamada repetida não grava nada duas vezes.</span></div></li>
+      <li class="etapa" data-e="valida"><div class="bola">3</div><div><b>Valida o CPF</b><span>Dígitos verificadores, antes de tocar na base.</span></div></li>
+      <li class="etapa" data-e="busca"><div class="bola">4</div><div><b>Busca na base protegida</b><span>Devolve só nome e turma daquele CPF.</span></div></li>
+      <li class="etapa" data-e="grava"><div class="bola">5</div><div><b>Grava no card</b><span>Nome e turma primeiro, o status por último.</span></div></li>
+      <li class="etapa" data-e="email"><div class="bola">6</div><div><b>E-mail dispara</b><span>A automação escuta o status, nunca o card vazio.</span></div></li>
+    </ol>
+    <div class="log" id="log" aria-live="polite">Aguardando um pedido...</div>
+  </section>
+
+  <section aria-label="Resultado">
+    <div class="caixa card">
+      <h2>Card no Pipefy <small id="card-id">sem card</small></h2>
+      <div class="corpo">
+        <dl>
+          <div><dt>Produto</dt><dd id="c-produto" class="vazio">vazio</dd></div>
+          <div><dt>CPF</dt><dd id="c-cpf" class="vazio">vazio</dd></div>
+          <div><dt>Nome do aluno</dt><dd id="c-nome" class="vazio">vazio</dd></div>
+          <div><dt>Turma</dt><dd id="c-turma" class="vazio">vazio</dd></div>
+          <div><dt>Status da busca</dt><dd id="c-status" class="vazio">vazio</dd></div>
+        </dl>
+        <button class="refazer" id="refazer" type="button" hidden>Simular o Pipefy chamando de novo este card</button>
+      </div>
+    </div>
+    <div class="caixa email">
+      <h2>E-mail para a equipe</h2>
+      <div class="corpo" id="email"><p class="espera">Nenhum e-mail ainda. Ele só sai quando o status é gravado.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer class="container">
+  Código e testes em <a href="https://github.com/jjlosmak/integracao-pipefy-apps-script">github.com/jjlosmak/integracao-pipefy-apps-script</a>. Feito por <a href="https://jjlosmak.github.io">Jerônimo Leite</a>.
+</footer>
+
+<script>
+// Base fictícia, a mesma de exemplos/alunos-ficticios.csv
+const BASE = {
+  '00000000191': { nome: 'Amanda Ribeiro Coelho', turma: 'Mestrado, Turma 2025.1' },
+  '00000000272': { nome: 'Bruno Lacerda Prado', turma: 'Mestrado, Turma 2025.1' },
+  '00000000353': { nome: 'Camila Torres Viana', turma: 'Mestrado, Turma 2025.2' },
+  '00000000434': { nome: 'Daniel Moura Feitosa', turma: 'Mestrado, Turma 2025.2' },
+  '00000000515': { nome: 'Eduarda Sales Rocha', turma: 'Mestrado, Turma 2026.1' },
+  '00000000604': { nome: 'Felipe Arruda Lins', turma: 'Mestrado, Turma 2026.1' },
+};
+
+// Funções de CPF reais: carregadas do apps-script/Cpf.gs do repositório.
+// Se não der para buscar o arquivo, usa uma cópia idêntica embutida.
+let CPF = null;
+const reserva = () => {
+  const normalizarCpf = v => { let d = String(v ?? '').replace(/\D/g, ''); if (d.length > 0 && d.length < 11) d = d.padStart(11, '0'); return d; };
+  const cpfValido = v => { const c = normalizarCpf(v); if (c.length !== 11 || /^(\d)\1{10}$/.test(c)) return false;
+    const dg = b => { let s = 0; for (let i = 0; i < b.length; i++) s += +b[i] * (b.length + 1 - i); const r = s % 11; return r < 2 ? 0 : 11 - r; };
+    const d1 = dg(c.slice(0, 9)), d2 = dg(c.slice(0, 9) + d1); return c.slice(9) === '' + d1 + d2; };
+  const mascararCpf = v => { const c = normalizarCpf(v); return c.length !== 11 ? '***' : c.slice(0, 3) + '.***.***-' + c.slice(9); };
+  return { normalizarCpf, cpfValido, mascararCpf };
+};
+fetch('../apps-script/Cpf.gs').then(r => r.ok ? r.text() : Promise.reject())
+  .then(t => { CPF = new Function(t + '\nreturn { normalizarCpf, cpfValido, mascararCpf };')(); })
+  .catch(() => { CPF = reserva(); });
+
+const $ = id => document.getElementById(id);
+const reduzir = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const espera = ms => new Promise(r => setTimeout(r, reduzir ? 60 : ms));
+let cardAtual = null, numeroCard = 4820, rodando = false;
+
+function log(html) { const l = $('log'); if (l.dataset.vazio !== 'nao') { l.innerHTML = ''; l.dataset.vazio = 'nao'; } l.innerHTML += html + '\n'; l.scrollTop = l.scrollHeight; }
+function etapa(nome, estado) { const el = document.querySelector(`.etapa[data-e="${nome}"]`); el.classList.remove('ativa', 'feita', 'parou', 'pulada'); if (estado) el.classList.add(estado); }
+function campo(id, texto, html) { const d = $(id); d.classList.remove('vazio', 'novo'); void d.offsetWidth; d.classList.add('novo'); if (html) d.innerHTML = html; else d.textContent = texto; }
+function limparCard() { ['c-produto', 'c-cpf', 'c-nome', 'c-turma', 'c-status'].forEach(id => { const d = $(id); d.className = 'vazio'; d.textContent = 'vazio'; }); }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+async function passar(nome, ms = 700) { etapa(nome, 'ativa'); await espera(ms); etapa(nome, 'feita'); }
+
+async function processar(card, repetida) {
+  await passar('chave', 600);
+  if (card.status) {
+    log(`<span class="c">ignorado</span> card ${card.id} já processado: ${esc(card.status)}`);
+    ['valida', 'busca', 'grava', 'email'].forEach(e => etapa(e, 'pulada'));
+    return;
+  }
+  etapa('valida', 'ativa'); await espera(700);
+  if (!CPF.cpfValido(card.cpf)) {
+    etapa('valida', 'parou'); ['busca'].forEach(e => etapa(e, 'pulada'));
+    log(`<span class="c">cpf inválido</span> ${CPF.mascararCpf(card.cpf)}`);
+    await gravarStatus(card, 'CPF inválido'); return;
+  }
+  etapa('valida', 'feita'); log(`<span class="k">cpfValido()</span> ok ${CPF.mascararCpf(card.cpf)}`);
+
+  etapa('busca', 'ativa'); await espera(900);
+  const aluno = BASE[CPF.normalizarCpf(card.cpf)];
+  if (!aluno) {
+    etapa('busca', 'parou'); log(`<span class="c">não encontrado</span> ${CPF.mascararCpf(card.cpf)} não está na base`);
+    await gravarStatus(card, 'CPF não encontrado na base'); return;
+  }
+  etapa('busca', 'feita'); log(`<span class="k">buscarAluno()</span> encontrado`);
+
+  etapa('grava', 'ativa');
+  card.nome = aluno.nome; campo('c-nome', aluno.nome); log(`<span class="k">updateCardField</span> nome_do_aluno`); await espera(500);
+  card.turma = aluno.turma; campo('c-turma', aluno.turma); log(`<span class="k">updateCardField</span> turma_do_aluno`); await espera(500);
+  await gravarStatus(card, 'Aluno identificado');
+}
+
+async function gravarStatus(card, status) {
+  etapa('grava', 'ativa');
+  card.status = status;
+  campo('c-status', '', `<span class="selo ${status === 'Aluno identificado' ? 'ok' : 'alerta'}">${esc(status)}</span>`);
+  log(`<span class="k">updateCardField</span> status_busca = ${esc(status)}`);
+  await espera(500); etapa('grava', 'feita');
+  etapa('email', 'ativa'); await espera(800); etapa('email', 'feita');
+  const ok = status === 'Aluno identificado';
+  $('email').innerHTML = ok
+    ? `<div class="meta">para: equipe@exemplo.edu.br</div><div class="assunto">Novo pedido de produção: ${esc(card.produto)}</div>
+       Chegou um novo pedido de registro de produto educacional.<ul><li><b>Aluno(a):</b> ${esc(card.nome)}</li><li><b>Turma:</b> ${esc(card.turma)}</li><li><b>Produto:</b> ${esc(card.produto)}</li></ul>`
+    : `<div class="meta">para: equipe@exemplo.edu.br</div><div class="assunto">Pedido precisa de conferência: ${esc(card.produto)}</div>
+       O script não conseguiu identificar o aluno (<b>${esc(status)}</b>). Confira o pedido no Pipefy antes de seguir.`;
+  log(`<span class="ok">e-mail enviado</span> ${ok ? 'Novo pedido de produção' : 'pedido para conferência'}`);
+}
+
+$('form').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  if (rodando || !CPF) return;
+  rodando = true; $('enviar').disabled = true; $('refazer').hidden = true;
+  document.querySelectorAll('.etapa').forEach(e => etapa(e.dataset.e, ''));
+  limparCard(); $('email').innerHTML = '<p class="espera">Nenhum e-mail ainda. Ele só sai quando o status é gravado.</p>';
+  $('log').dataset.vazio = '';
+  cardAtual = { id: String(++numeroCard), cpf: $('cpf').value, produto: $('produto').value.trim() || 'Produto sem título' };
+  $('card-id').textContent = 'card ' + cardAtual.id;
+  etapa('card', 'ativa');
+  campo('c-produto', cardAtual.produto); campo('c-cpf', CPF.mascararCpf(cardAtual.cpf));
+  log(`<span class="k">POST</span> card_id=${cardAtual.id} evento=novo_pedido`);
+  await espera(700); etapa('card', 'feita');
+  await processar(cardAtual);
+  rodando = false; $('enviar').disabled = false; $('refazer').hidden = false;
+});
+
+$('refazer').addEventListener('click', async () => {
+  if (rodando || !cardAtual) return;
+  rodando = true; $('refazer').disabled = true;
+  log(`<span class="k">POST</span> card_id=${cardAtual.id} (chamada repetida)`);
+  ['card', 'valida', 'busca', 'grava', 'email'].forEach(e => etapa(e, e === 'card' ? 'feita' : ''));
+  await processar(cardAtual, true);
+  rodando = false; $('refazer').disabled = false;
+});
+
+document.querySelectorAll('.atalhos button').forEach(b => b.addEventListener('click', () => {
+  $('cpf').value = b.dataset.cpf;
+  $('form').requestSubmit();
+}));
+
+$('cpf').addEventListener('input', e => {
+  const d = e.target.value.replace(/\D/g, '').slice(0, 11);
+  e.target.value = d.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1-$2');
+});
+</script>
+</body>
+</html>

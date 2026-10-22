@@ -7,6 +7,11 @@
 ![LGPD](https://img.shields.io/badge/LGPD-dados%20protegidos-2f7d4f?style=flat-square)
 ![Testes](https://github.com/jjlosmak/integracao-pipefy-apps-script/actions/workflows/testes.yml/badge.svg)
 
+### ▶️ [Testar o simulador](https://jjlosmak.github.io/integracao-pipefy-apps-script/)
+<sub>Faça um pedido com um CPF fictício e acompanhe cada etapa: validação, busca na base, gravação no card e e-mail.</sub>
+
+![Simulador da integração, com o formulário, as etapas do script, o card preenchido e o e-mail](docs/simulador.png)
+
 > ✅ **Em produção:** mais de 50 pedidos processados automaticamente, eliminando cerca de 10 minutos de conferência manual em cada um, ou seja, mais de 8 horas de trabalho da equipe. [Detalhes](#contexto)
 
 ---
@@ -73,6 +78,7 @@ apps-script/
   Testes.gs     testar conexão, base e um card de teste pelo editor
 tests/          testes automáticos em Node, rodando no GitHub Actions
 exemplos/       base fictícia, corpo da requisição HTTP e template de e-mail
+demo/           simulador interativo (usa o mesmo Cpf.gs)
 ```
 
 ## Testes
