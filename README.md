@@ -10,7 +10,7 @@
 ### ▶️ [Testar o simulador](https://jjlosmak.github.io/integracao-pipefy-apps-script/)
 <sub>Faça um pedido com um CPF fictício e acompanhe cada etapa: validação, busca na base, gravação no card e e-mail.</sub>
 
-![Simulador da integração, com o formulário, as etapas do script, o card preenchido e o e-mail](docs/simulador.png)
+![Simulador da integração com menu lateral: formulário do aluno, etapas do script e card preenchido](docs/simulador.png)
 
 > ✅ **Em produção:** mais de 50 pedidos processados automaticamente, eliminando cerca de 10 minutos de conferência manual em cada um, ou seja, mais de 8 horas de trabalho da equipe. [Detalhes](#contexto)
 

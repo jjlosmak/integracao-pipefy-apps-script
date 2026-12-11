@@ -7,155 +7,225 @@
 <meta name="description" content="Simulação do fluxo real: o aluno informa só o CPF e o script identifica nome e turma antes do e-mail sair.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --fundo: #0B1A33; --painel: #12264A; --linha: #223A66; --texto: #E8EEFA; --suave: #93A6CA;
-    --ordem: #3D8BFF; --caos: #FF8A3D; --ok: #3FC37A; --erro: #FF6B6B;
-    --display: "Chakra Petch", "Segoe UI", sans-serif; --corpo: "IBM Plex Sans", "Segoe UI", sans-serif; --mono: "IBM Plex Mono", Consolas, monospace;
-    color-scheme: dark;
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--fundo); color: var(--texto); font: 16px/1.55 var(--corpo); }
-  a { color: var(--ordem); }
-  :focus-visible { outline: 2px solid var(--ordem); outline-offset: 2px; }
-  .container { width: min(1240px, 100% - 32px); margin: 0 auto; }
+/* Identidade visual dos projetos (a mesma do Painel e da Carga Horária) */
+:root{--ink:#14233d;--paper:#f5f7fc;--card:#fff;--soft:#eef4ff;--line:#e1e8f3;--slate:#657b9a;--blue:#135fea;--blue-dark:#123f9c;--blue-soft:#eaf1ff;--green:#11865d;--green-soft:#e8f8f1;--red:#bc4257;--red-soft:#fff0f3;--amber:#a15c07;--amber-soft:#fff5e6;--code:#f3f6fb;--shadow:0 12px 32px rgba(13,43,97,.055);color-scheme:light}
+body[data-theme="dark"]{--ink:#e9f1ff;--paper:#0b1428;--card:#121f36;--soft:#1d3760;--line:#283953;--slate:#a5b7d2;--blue:#82b2ff;--blue-dark:#135fea;--blue-soft:#1d3760;--green:#a4f4d4;--green-soft:#153d35;--red:#ffc1c9;--red-soft:#4b2734;--amber:#ffd59a;--amber-soft:#3d2e16;--code:#0e1a2f;--shadow:0 12px 32px #0000001b;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--blue)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #6ca6ff;outline-offset:3px}
+h1,h2,h3{letter-spacing:-.5px;margin:0}
+code,.mono{font-family:ui-monospace,"SFMono-Regular",Consolas,monospace}
 
-  header { padding: 28px 0 8px; }
-  .volta { font-size: 14px; color: var(--suave); text-decoration: none; }
-  .volta:hover { color: var(--texto); }
-  h1 { font: 700 clamp(28px, 4vw, 42px)/1.1 var(--display); margin: 10px 0 8px; }
-  .lead { color: var(--suave); max-width: 70ch; margin: 0; }
-  .aviso { margin-top: 14px; font: 13px/1.4 var(--mono); color: var(--caos); }
+/* menu lateral */
+.id-nav{position:fixed;inset:0 auto 0 0;width:252px;padding:25px 14px 30px;display:flex;flex-direction:column;gap:5px;background:linear-gradient(165deg,#092c75,#071b46 67%,#071739);color:#fff;z-index:20;overflow:auto;box-shadow:8px 0 30px #04163a12;transition:transform .25s}
+.id-brand{display:flex;align-items:center;gap:11px;padding:0 10px 25px;border-bottom:1px solid #ffffff18;margin-bottom:22px;white-space:nowrap}
+.id-brand b{display:block;font-size:19px;letter-spacing:-.7px}
+.id-brand small{display:block;font-size:9px;letter-spacing:1.5px;color:#adc5ea;text-transform:uppercase}
+.id-crest{display:grid;place-items:center;width:38px;height:44px;flex:none;background:linear-gradient(135deg,#1b83ff,#84c4ff);border-radius:12px 12px 18px 18px;box-shadow:0 8px 23px #1670f244;font-size:20px;font-weight:850}
+.id-navlabel{font-size:10px;font-weight:750;color:#95b1dd;letter-spacing:1.4px;padding:0 13px;margin:0 0 12px;text-transform:uppercase}
+.id-navlabel+.id-navlabel,.id-link+.id-navlabel{margin-top:22px}
+.id-link{display:flex;align-items:center;gap:11px;width:100%;padding:12px 13px;border-radius:10px;color:#c0d1ec;text-decoration:none;font-size:12px;font-weight:600;min-height:43px}
+.id-link span{font-size:17px;width:20px;text-align:center;flex:none}
+.id-link:hover{background:#ffffff13;color:#fff}
+.id-link.active{background:linear-gradient(90deg,#2878e9,#1960ca);color:#fff;box-shadow:0 6px 20px #0056c538}
 
-  .palco { display: grid; grid-template-columns: 1fr 1.1fr 1fr; gap: 20px; margin: 28px auto 48px; align-items: start; }
-  @media (max-width: 1000px) { .palco { grid-template-columns: 1fr; } }
-  .caixa { background: var(--painel); border: 1px solid var(--linha); border-radius: 10px; }
-  .caixa > h2 { font: 600 17px/1.2 var(--display); margin: 0; padding: 16px 18px; border-bottom: 1px solid var(--linha); display: flex; align-items: center; gap: 10px; }
-  .caixa > h2 small { font: 400 12.5px/1 var(--mono); color: var(--suave); margin-left: auto; }
-  .corpo { padding: 18px; }
+/* área principal */
+.id-wrap{margin-left:252px;padding:0 36px 55px;min-height:100vh;max-width:1700px}
+.id-top{display:flex;align-items:center;gap:15px;min-height:81px;margin:0 -36px 22px;padding:14px 36px;background:var(--card);border-bottom:1px solid var(--line)}
+.id-top .id-name{flex:1;font-weight:750;font-size:16px}
+.id-top .id-name small{display:block;font-size:10px;font-weight:400;color:var(--slate);margin-top:3px}
+.id-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--slate);cursor:pointer;text-decoration:none;font-size:15px}
+.id-icon:hover{background:var(--soft);color:var(--blue)}
+.id-menu{display:none}
+.id-banner{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--blue-soft);border:1px solid #78a4e43d;border-radius:11px;padding:11px 14px;color:var(--blue);font-size:11px;margin-bottom:22px}
+.id-banner b{font-size:10px;letter-spacing:.6px}
+.id-banner span{flex:1;min-width:160px}
+.id-hero{position:relative;background:linear-gradient(104deg,#082762,#0f4aaa 68%,#176ce2);border-radius:20px;padding:26px 30px;color:#fff;margin-bottom:24px;overflow:hidden;box-shadow:0 12px 30px #153e9420}
+.id-hero:after{content:"";position:absolute;right:-30px;top:-160px;width:350px;height:350px;border:1px solid #ffffff2b;border-radius:50%;box-shadow:0 0 0 38px #ffffff09,0 0 0 82px #ffffff08,0 0 0 137px #ffffff05;pointer-events:none}
+.id-hero small{font-size:10px;letter-spacing:1.3px;color:#bad6ff;font-weight:750;text-transform:uppercase}
+.id-hero h2{font-size:23px;margin:8px 0 5px;position:relative;z-index:1}
+.id-hero p{font-size:12px;color:#d3e3f9;margin:0;max-width:78ch;position:relative;z-index:1}
+.id-title{font-size:28px;letter-spacing:-1px;margin:0 0 8px}
+.id-sub{font-size:12px;color:var(--slate);margin:0 0 24px}
 
-  /* formulário público */
-  label { display: block; font-size: 14px; font-weight: 500; margin: 0 0 6px; }
-  input { width: 100%; height: 44px; border-radius: 7px; border: 1px solid var(--linha); background: var(--fundo); color: var(--texto); padding: 0 12px; font: 16px var(--mono); }
-  .campo { margin-bottom: 14px; }
-  .ajuda { font-size: 13px; color: var(--suave); margin-top: 6px; }
-  .enviar { width: 100%; height: 46px; border: 0; border-radius: 7px; background: var(--ordem); color: #fff; font: 600 16px var(--corpo); cursor: pointer; margin-top: 4px; }
-  .enviar:disabled { opacity: .55; cursor: progress; }
-  .atalhos { margin-top: 18px; border-top: 1px dashed var(--linha); padding-top: 14px; }
-  .atalhos p { margin: 0 0 8px; font-size: 13.5px; color: var(--suave); }
-  .atalhos button { display: block; width: 100%; text-align: left; background: none; border: 1px solid var(--linha); color: var(--texto); border-radius: 7px; padding: 9px 12px; margin-bottom: 8px; cursor: pointer; font: 14px var(--corpo); }
-  .atalhos button:hover { border-color: var(--ordem); }
-  .atalhos button code { font: 13px var(--mono); color: var(--suave); }
+/* blocos */
+.id-card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);animation:idEnter .3s both}
+.id-card>h2{display:flex;align-items:center;gap:10px;font-size:16px;padding:20px 23px 0;margin:0 0 16px}
+.id-card>h2 small{margin-left:auto;font-size:10px;font-weight:700;letter-spacing:.4px;color:var(--slate);background:var(--soft);border-radius:99px;padding:5px 9px;text-transform:uppercase}
+.id-body{padding:0 23px 23px}
+.id-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin:0 0 18px}
+.id-kpi{position:relative;border-radius:17px;padding:20px;box-shadow:var(--shadow);overflow:hidden;background:linear-gradient(155deg,var(--card),var(--paper));border:1px solid var(--line)}
+.id-kpi:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#2860b5,#3e91f8 65%,#a6d8ff)}
+.id-kpi span{display:block;font-size:11px;color:var(--slate)}
+.id-kpi b{display:block;font-size:28px;line-height:1.2;font-weight:800;letter-spacing:-.6px;margin-top:8px}
+.field{display:flex;flex-direction:column;gap:7px;font-size:11px;font-weight:650;color:var(--slate);margin-bottom:14px}
+input[type=text],input:not([type]),input[type=search]{width:100%;min-height:42px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:13px;color:var(--ink)}
+input[readonly]{background:var(--soft)}
+.button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:11px;padding:10px 16px;border:1px solid var(--blue-dark);background:#135fea;color:#fff;font-size:12px;font-weight:650;box-shadow:0 5px 15px #1763e718;cursor:pointer;text-decoration:none;min-height:40px;transition:background .18s,transform .18s}
+.button:hover{transform:translateY(-1px);background:#124ec0}
+.button:disabled{opacity:.55;cursor:progress;transform:none}
+.button.ghost{background:var(--card);color:var(--ink);border-color:var(--line);box-shadow:none}
+.button.ghost:hover{background:var(--soft)}
+.button.wide{width:100%}
+.badge{display:inline-block;border-radius:99px;padding:5px 10px;font-size:11px;font-weight:700}
+.badge.ok{background:var(--green-soft);color:var(--green)}
+.badge.alerta{background:var(--amber-soft);color:var(--amber)}
+.id-log{background:var(--code);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:12px/1.6 ui-monospace,Consolas,monospace;color:var(--slate);overflow:auto;white-space:pre-wrap}
+.id-foot{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);color:var(--slate);font-size:12px}
+@keyframes idEnter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media(max-width:1180px){.id-wrap{padding:0 25px 45px}.id-top{margin-left:-25px;margin-right:-25px;padding-left:25px;padding-right:25px}}
+@media(max-width:700px){.id-wrap{margin-left:0;padding:0 16px 40px}.id-top{margin:0 -16px 18px;padding:12px 16px;min-height:65px}.id-menu{display:grid}.id-nav{transform:translateX(-100%);visibility:hidden}.id-menu-open .id-nav{transform:none;visibility:visible;box-shadow:0 0 0 100vw #07193380}.id-kpis{grid-template-columns:1fr}.id-title{font-size:23px}.id-hero{padding:22px}}
 
-  /* etapas */
-  .etapas { list-style: none; margin: 0; padding: 18px; display: grid; gap: 10px; }
-  .etapa { display: grid; grid-template-columns: 26px 1fr; gap: 12px; padding: 10px 12px; border-radius: 8px; border: 1px solid transparent; opacity: .45; transition: opacity .25s, border-color .25s, background .25s; }
-  .etapa .bola { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--linha); display: grid; place-items: center; font: 600 12px var(--mono); color: var(--suave); }
-  .etapa b { display: block; font-weight: 600; font-size: 15px; }
-  .etapa span { font-size: 13.5px; color: var(--suave); }
-  .etapa.ativa { opacity: 1; border-color: var(--ordem); background: color-mix(in srgb, var(--ordem) 10%, transparent); }
-  .etapa.ativa .bola { border-color: var(--ordem); color: var(--ordem); }
-  .etapa.feita { opacity: 1; }
-  .etapa.feita .bola { border-color: var(--ok); background: var(--ok); color: var(--fundo); }
-  .etapa.parou { opacity: 1; border-color: var(--caos); }
-  .etapa.parou .bola { border-color: var(--caos); background: var(--caos); color: var(--fundo); }
-  .etapa.pulada { opacity: .25; }
-  .log { margin: 0 18px 18px; background: var(--fundo); border: 1px solid var(--linha); border-radius: 8px; padding: 12px; font: 12.5px/1.6 var(--mono); color: var(--suave); min-height: 110px; max-height: 190px; overflow: auto; white-space: pre-wrap; }
-  .log .k { color: var(--ordem); } .log .c { color: var(--caos); } .log .ok { color: var(--ok); }
-
-  /* card e e-mail */
-  .card dl { margin: 0; display: grid; gap: 10px; }
-  .card dt { font-size: 12.5px; color: var(--suave); }
-  .card dd { margin: 2px 0 0; min-height: 24px; font-weight: 500; }
-  .card dd.vazio { color: var(--linha); font-style: italic; font-weight: 400; }
-  .card dd.novo { animation: brilho 1.2s ease-out; }
-  @keyframes brilho { from { background: color-mix(in srgb, var(--ordem) 35%, transparent); } to { background: transparent; } }
-  .selo { display: inline-block; font: 500 13px/1 var(--mono); padding: 6px 9px; border-radius: 5px; }
-  .selo.ok { background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--ok); }
-  .selo.alerta { background: color-mix(in srgb, var(--caos) 20%, transparent); color: var(--caos); }
-  .email { margin-top: 20px; }
-  .email .corpo { font-size: 14.5px; }
-  .email .assunto { font-weight: 600; margin-bottom: 8px; }
-  .email .meta { font: 12.5px var(--mono); color: var(--suave); margin-bottom: 12px; }
-  .email ul { margin: 8px 0 0; padding-left: 18px; }
-  .email .espera { color: var(--suave); font-style: italic; }
-  .refazer { margin-top: 14px; width: 100%; background: none; border: 1px dashed var(--suave); color: var(--texto); border-radius: 7px; padding: 10px; cursor: pointer; font: 14px var(--corpo); }
-  .refazer[hidden] { display: none; }
-
-  footer { border-top: 1px solid var(--linha); padding: 22px 0 36px; color: var(--suave); font-size: 14px; }
-  @media (prefers-reduced-motion: reduce) { .etapa, .card dd.novo { transition: none; animation: none; } }
+/* desta página */
+.palco{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:18px;align-items:start}
+@media(max-width:1280px){.palco{grid-template-columns:1fr 1fr}.palco>.id-col{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:18px}}
+@media(max-width:860px){.palco,.palco>.id-col{grid-template-columns:1fr}}
+.id-col{display:grid;gap:18px}
+.ajuda{font-size:11px;font-weight:400;color:var(--slate)}
+#cpf{font-family:ui-monospace,Consolas,monospace;letter-spacing:.5px}
+.atalhos{margin-top:18px;border-top:1px dashed var(--line);padding-top:14px}
+.atalhos p{margin:0 0 8px;font-size:11px;font-weight:650;color:var(--slate)}
+.atalhos button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;font-size:12px;font-weight:600}
+.atalhos button:hover{border-color:var(--blue);background:var(--soft)}
+.atalhos code{font-size:11px;color:var(--slate);font-weight:400}
+.etapas{list-style:none;margin:0;padding:0 23px;display:grid;gap:8px}
+.etapa{display:grid;grid-template-columns:28px 1fr;gap:12px;padding:11px 12px;border-radius:12px;border:1px solid transparent;opacity:.5;transition:opacity .25s,border-color .25s,background .25s}
+.etapa .bola{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:11px;font-weight:750;color:var(--slate)}
+.etapa b{display:block;font-size:13px}
+.etapa span{font-size:11.5px;color:var(--slate)}
+.etapa.ativa{opacity:1;border-color:#78a4e4;background:var(--blue-soft)}
+.etapa.ativa .bola{border-color:var(--blue);color:var(--blue)}
+.etapa.feita{opacity:1}
+.etapa.feita .bola{border-color:var(--green);background:var(--green);color:var(--card)}
+.etapa.parou{opacity:1;border-color:var(--amber);background:var(--amber-soft)}
+.etapa.parou .bola{border-color:var(--amber);background:var(--amber);color:var(--card)}
+.etapa.pulada{opacity:.25}
+.log{margin:14px 23px 23px;min-height:110px;max-height:190px}
+.log .k{color:var(--blue)}.log .c{color:var(--amber)}.log .ok{color:var(--green)}
+.card dl{margin:0;display:grid;gap:4px}
+.card dl>div{padding:9px 0;border-bottom:1px solid var(--line)}
+.card dl>div:last-child{border-bottom:0}
+.card dt{font-size:11px;color:var(--slate)}
+.card dd{margin:2px 0 0;min-height:22px;font-weight:600;border-radius:6px}
+.card dd.vazio{color:var(--slate);opacity:.6;font-style:italic;font-weight:400}
+.card dd.novo{animation:brilho 1.2s ease-out}
+@keyframes brilho{from{background:var(--blue-soft)}to{background:transparent}}
+.selo{display:inline-block;border-radius:99px;padding:5px 10px;font-size:11px;font-weight:700}
+.selo.ok{background:var(--green-soft);color:var(--green)}
+.selo.alerta{background:var(--amber-soft);color:var(--amber)}
+.email .id-body{font-size:13px}
+.email .assunto{font-weight:700;margin-bottom:8px}
+.email .meta{font-size:11px;color:var(--slate);margin-bottom:10px}
+.email ul{margin:8px 0 0;padding-left:18px}
+.email .espera{color:var(--slate);font-style:italic;margin:0}
+.refazer{margin-top:14px}
+.refazer[hidden]{display:none}
 </style>
 </head>
-<body>
-<header class="container">
-  <a class="volta" href="https://github.com/jjlosmak/integracao-pipefy-apps-script">Voltar ao repositório</a>
-  <h1>Simulador da integração Pipefy + Apps Script</h1>
-  <p class="lead">O aluno informa só o CPF. O script identifica nome e turma numa base protegida, preenche o card e só então o e-mail sai para a equipe. Faça um pedido e acompanhe cada etapa.</p>
-  <p class="aviso">Simulação com dados fictícios. A validação de CPF usa o mesmo arquivo Cpf.gs do sistema real.</p>
-</header>
+<body data-theme="light">
+<nav class="id-nav" aria-label="Menu principal">
+  <div class="id-brand"><span class="id-crest">E</span><div><b>Exemplo</b><small>Integração Pipefy</small></div></div>
+  <div class="id-navlabel">Simulador</div>
+  <a class="id-link active" href="#t-form"><span>▤</span>Formulário público</a>
+  <a class="id-link" href="#t-etapas"><span>◷</span>Apps Script</a>
+  <a class="id-link" href="#t-card"><span>▣</span>Card no Pipefy</a>
+  <a class="id-link" href="#t-email"><span>✉</span>E-mail para a equipe</a>
+  <div class="id-navlabel">Projeto</div>
+  <a class="id-link" href="https://github.com/jjlosmak/integracao-pipefy-apps-script"><span>↗</span>Ver o código</a>
+  <a class="id-link" href="https://jjlosmak.github.io"><span>←</span>Voltar ao portfólio</a>
+</nav>
+<div class="id-wrap">
+  <header class="id-top">
+    <button class="id-icon id-menu" id="idMenu" type="button" aria-label="Abrir menu">☰</button>
+    <div class="id-name">Integração Pipefy + Apps Script<small>Simulador do fluxo real</small></div>
+    <button class="id-icon" id="idTema" type="button" aria-label="Alternar tema">☾</button>
+  </header>
+  <div class="id-banner" role="note"><b>DEMONSTRAÇÃO · DADOS FICTÍCIOS</b><span>A validação de CPF usa o mesmo arquivo Cpf.gs do sistema real. Nada é enviado a nenhum sistema.</span></div>
+  <div class="id-hero">
+    <small>Automação · LGPD</small>
+    <h2>O aluno informa só o CPF.</h2>
+    <p>O script identifica nome e turma numa base protegida, preenche o card e só então o e-mail sai para a equipe. Faça um pedido e acompanhe cada etapa.</p>
+  </div>
+  <h1 class="id-title">Simulador da integração</h1>
+  <p class="id-sub">Escolha um dos atalhos ou digite um CPF para ver o caminho que o pedido faz.</p>
 
-<main class="container palco">
-  <section class="caixa" aria-labelledby="t-form">
-    <h2 id="t-form">Formulário público <small>o que o aluno vê</small></h2>
-    <form class="corpo" id="form">
-      <div class="campo">
-        <label for="cpf">CPF</label>
-        <input id="cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" required>
-        <div class="ajuda">Nenhuma lista de alunos aparece aqui. Isso é a LGPD funcionando.</div>
-      </div>
-      <div class="campo">
-        <label for="produto">Título do produto</label>
-        <input id="produto" style="font-family: var(--corpo)" value="Guia de simulação clínica em pediatria" required>
-      </div>
-      <button class="enviar" id="enviar" type="submit">Enviar pedido</button>
-      <div class="atalhos">
-        <p>Atalhos para testar cada caminho:</p>
-        <button type="button" data-cpf="000.000.003-53">CPF que está na base <code>000.000.003-53</code></button>
-        <button type="button" data-cpf="000.000.009-49">CPF válido, mas fora da base <code>000.000.009-49</code></button>
-        <button type="button" data-cpf="123.456.789-00">CPF digitado errado <code>123.456.789-00</code></button>
-      </div>
-    </form>
-  </section>
+  <main class="palco">
+    <section class="id-card" aria-labelledby="t-form" id="t-form-sec">
+      <h2 id="t-form">Formulário público <small>o que o aluno vê</small></h2>
+      <form class="id-body" id="form">
+        <label class="field" for="cpf">CPF
+          <input id="cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" required>
+          <span class="ajuda">Nenhuma lista de alunos aparece aqui. Isso é a LGPD funcionando.</span>
+        </label>
+        <label class="field" for="produto">Título do produto
+          <input id="produto" value="Guia de simulação clínica em pediatria" required>
+        </label>
+        <button class="button wide enviar" id="enviar" type="submit">Enviar pedido</button>
+        <div class="atalhos">
+          <p>Atalhos para testar cada caminho</p>
+          <button type="button" data-cpf="000.000.003-53">CPF que está na base <code>000.000.003-53</code></button>
+          <button type="button" data-cpf="000.000.009-49">CPF válido, mas fora da base <code>000.000.009-49</code></button>
+          <button type="button" data-cpf="123.456.789-00">CPF digitado errado <code>123.456.789-00</code></button>
+        </div>
+      </form>
+    </section>
 
-  <section class="caixa" aria-labelledby="t-etapas">
-    <h2 id="t-etapas">Apps Script <small>o que acontece por trás</small></h2>
-    <ol class="etapas" id="etapas">
-      <li class="etapa" data-e="card"><div class="bola">1</div><div><b>Card criado no Pipefy</b><span>A automação chama o script, com a chave secreta.</span></div></li>
-      <li class="etapa" data-e="chave"><div class="bola">2</div><div><b>Confere a chave e se já foi processado</b><span>Chamada repetida não grava nada duas vezes.</span></div></li>
-      <li class="etapa" data-e="valida"><div class="bola">3</div><div><b>Valida o CPF</b><span>Dígitos verificadores, antes de tocar na base.</span></div></li>
-      <li class="etapa" data-e="busca"><div class="bola">4</div><div><b>Busca na base protegida</b><span>Devolve só nome e turma daquele CPF.</span></div></li>
-      <li class="etapa" data-e="grava"><div class="bola">5</div><div><b>Grava no card</b><span>Nome e turma primeiro, o status por último.</span></div></li>
-      <li class="etapa" data-e="email"><div class="bola">6</div><div><b>E-mail dispara</b><span>A automação escuta o status, nunca o card vazio.</span></div></li>
-    </ol>
-    <div class="log" id="log" aria-live="polite">Aguardando um pedido...</div>
-  </section>
+    <section class="id-card" aria-labelledby="t-etapas">
+      <h2 id="t-etapas">Apps Script <small>o que acontece por trás</small></h2>
+      <ol class="etapas" id="etapas">
+        <li class="etapa" data-e="card"><div class="bola">1</div><div><b>Card criado no Pipefy</b><span>A automação chama o script, com a chave secreta.</span></div></li>
+        <li class="etapa" data-e="chave"><div class="bola">2</div><div><b>Confere a chave e se já foi processado</b><span>Chamada repetida não grava nada duas vezes.</span></div></li>
+        <li class="etapa" data-e="valida"><div class="bola">3</div><div><b>Valida o CPF</b><span>Dígitos verificadores, antes de tocar na base.</span></div></li>
+        <li class="etapa" data-e="busca"><div class="bola">4</div><div><b>Busca na base protegida</b><span>Devolve só nome e turma daquele CPF.</span></div></li>
+        <li class="etapa" data-e="grava"><div class="bola">5</div><div><b>Grava no card</b><span>Nome e turma primeiro, o status por último.</span></div></li>
+        <li class="etapa" data-e="email"><div class="bola">6</div><div><b>E-mail dispara</b><span>A automação escuta o status, nunca o card vazio.</span></div></li>
+      </ol>
+      <div class="id-log log" id="log" aria-live="polite">Aguardando um pedido...</div>
+    </section>
 
-  <section aria-label="Resultado">
-    <div class="caixa card">
-      <h2>Card no Pipefy <small id="card-id">sem card</small></h2>
-      <div class="corpo">
-        <dl>
-          <div><dt>Produto</dt><dd id="c-produto" class="vazio">vazio</dd></div>
-          <div><dt>CPF</dt><dd id="c-cpf" class="vazio">vazio</dd></div>
-          <div><dt>Nome do aluno</dt><dd id="c-nome" class="vazio">vazio</dd></div>
-          <div><dt>Turma</dt><dd id="c-turma" class="vazio">vazio</dd></div>
-          <div><dt>Status da busca</dt><dd id="c-status" class="vazio">vazio</dd></div>
-        </dl>
-        <button class="refazer" id="refazer" type="button" hidden>Simular o Pipefy chamando de novo este card</button>
-      </div>
+    <div class="id-col" aria-label="Resultado">
+      <section class="id-card card">
+        <h2 id="t-card">Card no Pipefy <small id="card-id">sem card</small></h2>
+        <div class="id-body">
+          <dl>
+            <div><dt>Produto</dt><dd id="c-produto" class="vazio">vazio</dd></div>
+            <div><dt>CPF</dt><dd id="c-cpf" class="vazio">vazio</dd></div>
+            <div><dt>Nome do aluno</dt><dd id="c-nome" class="vazio">vazio</dd></div>
+            <div><dt>Turma</dt><dd id="c-turma" class="vazio">vazio</dd></div>
+            <div><dt>Status da busca</dt><dd id="c-status" class="vazio">vazio</dd></div>
+          </dl>
+          <button class="button ghost wide refazer" id="refazer" type="button" hidden>Simular o Pipefy chamando de novo este card</button>
+        </div>
+      </section>
+      <section class="id-card email">
+        <h2 id="t-email">E-mail para a equipe</h2>
+        <div class="id-body" id="email"><p class="espera">Nenhum e-mail ainda. Ele só sai quando o status é gravado.</p></div>
+      </section>
     </div>
-    <div class="caixa email">
-      <h2>E-mail para a equipe</h2>
-      <div class="corpo" id="email"><p class="espera">Nenhum e-mail ainda. Ele só sai quando o status é gravado.</p></div>
-    </div>
-  </section>
-</main>
+  </main>
 
-<footer class="container">
-  Código e testes em <a href="https://github.com/jjlosmak/integracao-pipefy-apps-script">github.com/jjlosmak/integracao-pipefy-apps-script</a>. Feito por <a href="https://jjlosmak.github.io">Jerônimo Leite</a>.
-</footer>
+  <footer class="id-foot">
+    Código e testes em <a href="https://github.com/jjlosmak/integracao-pipefy-apps-script">github.com/jjlosmak/integracao-pipefy-apps-script</a>. Feito por <a href="https://jjlosmak.github.io">Jerônimo Leite</a>.
+  </footer>
+</div>
+<script>
+(function(){var k='projetos-demo-tema',b=document.body,t=document.getElementById('idTema');
+try{var s=localStorage.getItem(k);if(s)b.dataset.theme=s}catch(e){}
+function ic(){t.textContent=b.dataset.theme==='dark'?'☀':'☾'}ic();
+t.onclick=function(){b.dataset.theme=b.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem(k,b.dataset.theme)}catch(e){}ic()};
+document.getElementById('idMenu').onclick=function(){b.classList.toggle('id-menu-open')};
+var links=[].slice.call(document.querySelectorAll('.id-nav a[href^="#"]'));
+links.forEach(function(a){a.addEventListener('click',function(){b.classList.remove('id-menu-open')})});
+if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)links.forEach(function(l){l.classList.toggle('active',l.getAttribute('href')==='#'+e.target.id)})})},{rootMargin:'-35% 0px -60% 0px'});
+links.forEach(function(l){var s=document.querySelector(l.getAttribute('href'));if(s)io.observe(s)})}})();
 
+</script>
 <script>
 // Base fictícia, a mesma de exemplos/alunos-ficticios.csv
 const BASE = {
